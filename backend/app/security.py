@@ -45,7 +45,7 @@ def seal(v):return box.encrypt(v.encode()).decode()
 def unseal(v):return box.decrypt(v.encode()).decode()
 sensitive=re.compile("password|secret|token|authorization|api.?key|cookie|signature|private.?key",re.IGNORECASE)
 def clean(v,hidden=()):
- if isinstance(v,dict):return {k:"[redacted]" if sensitive.search(k) else clean(x,hidden) for k,x in v.items()}
+ if isinstance(v,dict):return {k:"[redacted]" if k!='maxTokens' and sensitive.search(k) else clean(x,hidden) for k,x in v.items()}
  if isinstance(v,list):return [clean(x,hidden) for x in v]
  if isinstance(v,str):
     for x in hidden:

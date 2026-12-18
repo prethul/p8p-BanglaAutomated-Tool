@@ -91,7 +91,7 @@ def step(r,n,ctx,skip,author):
                 time.sleep(max(2**i,exc.delay))
         check(len(json.dumps(out,allow_nan=False))<=int(env("MAX_HTTP_RESPONSE_BYTES","1000000")),"Step output too large")
         if run_state(db,r.id).status!="running":return None
-        if n.type=="ai_agent":add(db,usage,workspace_id=r.workspace_id,user_id=author,execution_id=r.id,resource_type="tokens",provider="openai",model=c["model"],quantity=out["tokens"])
+        if n.type=="ai_agent":add(db,usage,workspace_id=r.workspace_id,user_id=author,execution_id=r.id,resource_type="tokens",provider="openai",model=c["model"],quantity=out["usageCount"])
         edit(db,steps,st.id,status="succeeded",output_data=out,finished_at=now(),duration_ms=elapsed(st.started_at))
         event(db,r.id,"node.completed",node=n.id)
         return out
