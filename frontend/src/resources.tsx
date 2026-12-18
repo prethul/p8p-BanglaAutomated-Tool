@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, History, KeyRound } from "lucide-react";
+import {
+  ArrowRight,
+  Database,
+  History,
+  KeyRound,
+  RefreshCw,
+} from "lucide-react";
 import { api, base, go, token, type Item } from "./api";
 import { icons, names, type Graph, type Kind } from "./graph";
 import { Json } from "./params";
@@ -213,7 +219,7 @@ export function Templates({
       {q.error?.message}
       <div className="tiles">
         {q.data
-          ?.slice(0, compact ? 3 : 8)
+          ?.slice(0, compact ? 3 : 100)
           .map(({ id, definition_json: g, category }) => (
             <section key={id} className="card template">
               <small>{category}</small>
@@ -328,7 +334,9 @@ export function AutomationForm() {
             >
               <option value="manual_trigger">Manually run</option>
               <option value="schedule_trigger">On a schedule</option>
-              <option value="webhook_trigger">When a webhook is received</option>
+              <option value="webhook_trigger">
+                When a webhook is received
+              </option>
             </select>
           </label>
           {trigger === "schedule_trigger" && (
@@ -350,6 +358,121 @@ export function AutomationForm() {
             {saving ? "Creating…" : "Create automation"}
           </button>
         </form>
+      </section>
+    </>
+  );
+}
+type DataRow = Record<string, unknown>;
+type TableName = "workflows" | "executions" | "tasks";
+const tableColumns: Record<TableName, [string, string][]> = {
+  workflows: [
+    ["name", "Name"],
+    ["description", "Description"],
+    ["status", "Status"],
+    ["created_at", "Created"],
+  ],
+  executions: [
+    ["name", "Workflow"],
+    ["trigger_type", "Trigger"],
+    ["status", "Status"],
+    ["duration_ms", "Duration (ms)"],
+    ["created_at", "Created"],
+  ],
+  tasks: [
+    ["title", "Title"],
+    ["details", "Details"],
+    ["priority", "Priority"],
+    ["done", "Completed"],
+    ["created_at", "Created"],
+  ],
+};
+function display(value: unknown) {
+  if (value == null || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
+}
+export function DatabaseView() {
+  const [table, setTable] = useState<TableName>("workflows");
+  const workflows = useQuery({
+    queryKey: ["database", "workflows"],
+    queryFn: () => api<DataRow[]>("workflows"),
+  });
+  const executions = useQuery({
+    queryKey: ["database", "executions"],
+    queryFn: () => api<DataRow[]>("executions"),
+  });
+  const tasks = useQuery({
+    queryKey: ["database", "tasks"],
+    queryFn: async () => {
+      const [open, completed] = await Promise.all([
+        api<DataRow[]>("tasks?done=false"),
+        api<DataRow[]>("tasks?done=true"),
+      ]);
+      return [...open, ...completed];
+    },
+  });
+  const queries = { workflows, executions, tasks };
+  const rows = queries[table].data || [];
+  const columns = tableColumns[table];
+  return (
+    <>
+      <div className="row wrap">
+        <Database />
+        <h1 className="grow">Database</h1>
+        <button
+          title="Refresh database records"
+          onClick={() => void queries[table].refetch()}
+        >
+          <RefreshCw />
+          Refresh
+        </button>
+      </div>
+      <p>
+        Read-only workspace records. Credentials and private account data are
+        not shown.
+      </p>
+      <div className="row wrap">
+        {(["workflows", "executions", "tasks"] as TableName[]).map((name) => (
+          <button
+            key={name}
+            className={table === name ? "chosen" : "outlineBtn"}
+            onClick={() => setTable(name)}
+          >
+            {name[0].toUpperCase() + name.slice(1)}
+            {" ("}
+            {queries[name].data?.length ?? "…"}
+            {")"}
+          </button>
+        ))}
+      </div>
+      <section className="card">
+        {queries[table].error?.message}
+        {queries[table].isPending ? (
+          <p>Loading records…</p>
+        ) : rows.length ? (
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  {columns.map(([, label]) => (
+                    <th key={label}>{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={String(row.id)}>
+                    {columns.map(([key]) => (
+                      <td key={key}>{display(row[key])}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>No {table} records in this workspace yet.</p>
+        )}
       </section>
     </>
   );
@@ -468,6 +591,16 @@ export function Connections() {
           </label>
           <button className="primary">Save connection</button>
         </form>
+        <h3>Gmail</h3>
+        <button
+          onClick={() =>
+            api("integrations/google/authorize?service=gmail")
+              .then((r) => go(r.url))
+              .catch((e) => toast.error(e.message))
+          }
+        >
+          Connect Gmail
+        </button>
         <h3>Google Sheets</h3>
         <p>
           Authorize access, then enter the spreadsheet ID, tab name and range on

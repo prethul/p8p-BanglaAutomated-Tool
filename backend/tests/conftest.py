@@ -2,7 +2,7 @@ import os
 import uuid
 from pathlib import Path
 
-tmp = Path(".cache")
+tmp = Path(__file__).resolve().parents[1] / ".cache"
 tmp.mkdir(exist_ok=True)
 os.environ.update(
     APP_ENV="development",

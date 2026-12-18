@@ -1,4 +1,4 @@
-# FlowPilot AI
+# P8P — বাংলা অটোমেটেড টুল
 
 An editable visual automation studio for manual, webhook and scheduled workflows. The canvas saves immutable graph revisions. Workers record inputs, outputs, branch decisions, timing and status. The public animation is simulated. Workspace runs use the actual configured services, including the Test buttons.
 
@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open [FlowPilot](http://localhost:3000) and register with an email and a password of at least eight characters. Local sessions last 12 hours in the current tab. Use hosted Supabase for verification, recovery and Google login. API docs are at [Swagger UI](http://localhost:8000/docs). Keep development services on loopback.
+Open [P8P](http://localhost:3000) and register with an email and a password of at least eight characters. Local sessions last 12 hours in the current tab. Use hosted Supabase for verification, recovery and Google login. API docs are at [Swagger UI](http://localhost:8000/docs). Keep development services on loopback.
 
 If the system drive has little space, set the following **from the root** in each PowerShell session first.
 

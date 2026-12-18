@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Workflow,
   History,
+  Database,
   Blocks,
   KeyRound,
   Settings,
@@ -27,10 +28,12 @@ import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { api, token, setup, auth, go, type Item } from "./api";
 import { Button } from "./ui/button";
 import { Landing, Logo, Theme } from "./landing";
+import { PublicForm } from "./forms";
 import Editor from "./editor";
 import {
   AutomationForm,
   Connections,
+  DatabaseView,
   Templates,
   HistoryView,
 } from "./resources";
@@ -76,6 +79,8 @@ function App() {
     },
   });
   const [small, toggle] = useState(false);
+  if (page === "form" || page === "form-test")
+    return <PublicForm id={id} mode={page} />;
   if (!page) return <Landing />;
   if (page === "templates" && !session.data && !session.isPending)
     return (
@@ -86,10 +91,10 @@ function App() {
     );
   if (config.error)
     return (
-      <ErrorPage message="Could not reach the FlowPilot API. Check that the backend is running." />
+      <ErrorPage message="Could not reach the P8P API. Check that the backend is running." />
     );
   if (!config.data || session.isPending)
-    return <div className="loading">Opening FlowPilot…</div>;
+    return <div className="loading">Opening P8P…</div>;
   if (page === "reset-password" || !session.data)
     return <Login page={page} error={session.error?.message} />;
   const { user, w, spaces } = session.data;
@@ -147,6 +152,8 @@ function App() {
       <main className="inside">
         {page === "templates" ? (
           <Templates signed />
+        ) : page === "database" ? (
+          <DatabaseView />
         ) : page === "automations" ? (
           <AutomationForm />
         ) : page === "executions" ? (
@@ -166,6 +173,7 @@ const nav = [
   ["dashboard", LayoutDashboard],
   ["workflows", Workflow],
   ["executions", History],
+  ["database", Database],
   ["templates", PanelsTopLeft],
   ["integrations", Blocks],
   ["credentials", KeyRound],

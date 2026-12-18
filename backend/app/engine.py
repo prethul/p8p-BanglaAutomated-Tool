@@ -112,8 +112,10 @@ def perform(n, c, secret, provider, ctx):
                 **ctx["input"],
                 "execution": ctx["execution"],
             }
-        case "schedule_trigger" | "webhook_trigger":
+        case "schedule_trigger" | "webhook_trigger" | "form_trigger" | "gmail_trigger":
             return {**ctx["input"], "execution": ctx["execution"]}
+        case "create_task":
+            return {k: str(c[k])[:4000] for k in ("title", "details", "priority")}
         case "if_else":
             return {**ctx["input"], "matched": branch(c)}
         case "http_request":
@@ -200,6 +202,9 @@ def step(r, n, ctx, skip, author):
                 k: resolve(v, ctx)
                 if k
                 in [
+                    "title",
+                    "details",
+                    "priority",
                     "url",
                     "query",
                     "headers",
@@ -270,6 +275,19 @@ def step(r, n, ctx, skip, author):
             if run_state(db, r.id).status != "running":
                 return None
             check(elapsed(r.started_at) < duration * 1000, "Workflow time limit exceeded")
+            if n.type == "create_task":
+                from .db import tasks
+
+                task = add(
+                    db,
+                    tasks,
+                    workspace_id=r.workspace_id,
+                    execution_id=r.id,
+                    node_id=n.id,
+                    done=False,
+                    **out,
+                )
+                out["taskId"] = task.id
             if n.type == "ai_agent":
                 add(
                     db,
@@ -397,6 +415,43 @@ def scan():
                     continue
                 g = Graph(**version(db, f, f.published_version_id).definition_json)
                 trigger = validate(g)[0][0]
+                if trigger.type == "gmail_trigger":
+                    from .gmail import changes
+
+                    messages, cursor = changes(
+                        credential(db, f.workspace_id, trigger), sc.cursor, trigger.data.config
+                    )
+                    for message in messages:
+                        current = one(db, flows, flows.c.id == f.id, lock=True)
+                        if (
+                            current.status != "active"
+                            or current.published_version_id != f.published_version_id
+                        ):
+                            break
+                        enqueue(
+                            db,
+                            current,
+                            "gmail",
+                            message,
+                            f.published_version_id,
+                            trigger.data.config["credentialId"] + ":" + message["messageId"],
+                        )
+                    current = one(db, flows, flows.c.id == f.id, lock=True)
+                    if (
+                        current.status == "active"
+                        and current.published_version_id == f.published_version_id
+                    ):
+                        edit(
+                            db,
+                            schedules,
+                            item.id,
+                            cursor=cursor,
+                            last_error=None,
+                            next_run_at=now() + timedelta(minutes=1),
+                            last_run_at=now(),
+                        )
+                    db.commit()
+                    continue
                 nxt = following(trigger.data.config)
                 edit(
                     db, schedules, item.id, next_run_at=nxt, last_run_at=now(), is_active=bool(nxt)
@@ -405,6 +460,15 @@ def scan():
                 db.commit()
             except Exception:
                 db.rollback()
+                if item.cursor:
+                    edit(
+                        db,
+                        schedules,
+                        item.id,
+                        last_error="Check Gmail access. Republish to reset an expired mailbox history cursor.",
+                        next_run_at=now() + timedelta(minutes=1),
+                    )
+                    db.commit()
                 logger.warning("Schedule blocked %s", item.id)
         for r in rows(
             db, runs, runs.c.status == "queued", runs.c.created_at < now() - timedelta(seconds=60)

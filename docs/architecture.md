@@ -1,4 +1,4 @@
-# FlowPilot AI
+# P8P — বাংলা অটোমেটেড টুল
 
 Next.js App Router renders the studio. React Flow and Zustand manage graph edits. TanStack Query synchronizes the FastAPI workspace API. Supabase signs identities in hosted environments. Local development supports isolated password accounts.
 

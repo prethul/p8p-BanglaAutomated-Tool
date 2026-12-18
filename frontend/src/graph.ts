@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import type { Node, Edge, Viewport } from "@xyflow/react";
 import {
+  ClipboardList,
+  Mail,
+  ListPlus,
   Clock3,
   Webhook,
   MousePointerClick,
@@ -11,6 +14,9 @@ import {
   Sheet,
 } from "lucide-react";
 export const icons = {
+  form_trigger: ClipboardList,
+  gmail_trigger: Mail,
+  create_task: ListPlus,
   manual_trigger: MousePointerClick,
   schedule_trigger: Clock3,
   webhook_trigger: Webhook,
@@ -34,6 +40,9 @@ export type Graph = {
   viewport?: Viewport;
 };
 export const names = {
+  form_trigger: "Form Trigger",
+  gmail_trigger: "Gmail Trigger",
+  create_task: "Create task",
   manual_trigger: "Manual trigger",
   schedule_trigger: "Schedule",
   webhook_trigger: "Webhook",

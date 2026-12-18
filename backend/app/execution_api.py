@@ -176,7 +176,7 @@ async def webhook(endpoint: str, request: Request, db=DB):
     f = require(one(db, flows, flows.c.id == h.workflow_id, lock=True))
     h = require(one(db, hooks, hooks.c.id == h.id, hooks.c.is_active.is_(True)))
     require(
-        h.http_method == request.method
+        h.node_id in {"test","live"} and h.http_method == request.method
         and (
             utc(h.expires) > now()
             if h.expires

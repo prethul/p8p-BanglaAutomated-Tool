@@ -1,16 +1,31 @@
 import os
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import sqlalchemy as s
 from dotenv import load_dotenv
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import sessionmaker
 
-load_dotenv("../.env")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 env = os.getenv
 prod = env("APP_ENV", "development") != "development"
-url = env("DATABASE_URL", "sqlite:///pilot.db")
+default_db = Path(__file__).resolve().parents[1] / "pilot.db"
+database_url = env("DATABASE_URL") or s.engine.URL.create(
+    "sqlite", database=str(default_db)
+).render_as_string(hide_password=False)
+parsed_url = s.engine.make_url(database_url)
+if (
+    parsed_url.drivername.startswith("sqlite")
+    and parsed_url.database not in (None, "", ":memory:")
+    and not parsed_url.database.startswith("file:")
+    and not Path(parsed_url.database).is_absolute()
+):
+    parsed_url = parsed_url.set(
+        database=str((Path(__file__).resolve().parents[1] / parsed_url.database).resolve())
+    )
+url = parsed_url.render_as_string(hide_password=False)
 engine = s.create_engine(url, pool_pre_ping=True)
 if url.startswith("sqlite"):
 

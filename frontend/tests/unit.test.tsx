@@ -2,10 +2,11 @@
 import React from "react";
 import { test, expect, vi } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Theme } from "../src/landing";
 import { blank, useGraph, arrange, serialize, type Graph } from "../src/graph";
 import { api, go } from "../src/api";
-import { AutomationForm } from "../src/resources";
+import { AutomationForm, DatabaseView } from "../src/resources";
 vi.mock("../src/api", () => ({
   api: vi.fn(),
   go: vi.fn(),
@@ -68,4 +69,35 @@ test("quick automation form creates a scheduled draft and opens its editor", asy
       },
     ],
   });
+});
+test("database view shows workspace task records without exposing unrelated tables", async () => {
+  vi.mocked(api)
+    .mockReset()
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([
+      {
+        id: "task-1",
+        title: "Review report",
+        details: "Check the daily numbers",
+        priority: "High",
+        done: false,
+        created_at: "2026-12-18T12:00:00Z",
+      },
+    ])
+    .mockResolvedValueOnce([]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <DatabaseView />
+    </QueryClientProvider>,
+  );
+  await waitFor(() =>
+    expect(view.getByRole("button", { name: "Tasks (1)" })).toBeTruthy(),
+  );
+  fireEvent.click(view.getByRole("button", { name: "Tasks (1)" }));
+  expect(await view.findByText("Review report")).toBeTruthy();
+  expect(view.getByText("Check the daily numbers")).toBeTruthy();
 });

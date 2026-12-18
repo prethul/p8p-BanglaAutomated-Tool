@@ -12,10 +12,11 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError, StatementError
 
-from .ai import api
+from . import ai as ai
 from .db import engine, env, new, prod, s
 from .engine import redis, scan
 from .execution_api import socket
+from .intake import api
 from .integrations import DeliveryError
 from .templates import seed
 
@@ -43,7 +44,7 @@ async def lifespan(app):
         task.cancel()
 
 
-app = FastAPI(title="FlowPilot AI", lifespan=lifespan)
+app = FastAPI(title="P8P — বাংলা অটোমেটেড টুল", lifespan=lifespan)
 app.include_router(api)
 app.websocket("/ws/executions/{id}")(socket)
 origins = (env("ALLOWED_ORIGINS") or "http://localhost:3000,http://127.0.0.1:3000").split(",")

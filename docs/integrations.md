@@ -1,3 +1,11 @@
+# Forms and Gmail
+
+Open Templates, choose Task request form, then Use template. Select Form Trigger to edit fields or preview. Listen for test event enables a temporary test link. Activate the workflow to enable the production link. Inspect results in Executions or Database → Tasks. The template records one task per accepted submission.
+
+Public clients read GET /api/v1/forms/{endpoint} and submit POST to the same URL with values, a UUIDv4 submissionId and an empty website honeypot. Reuse the ID when retrying a submission. Editors manage listeners through POST /api/v1/workflows/{id}/listen and /stop-listening. Test URLs expire after the configured minutes. Password values are redacted before storage and downstream execution. Wait-for-completion mode waits up to 15 seconds.
+
+Enable Gmail API for the existing Google OAuth web client. Configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI as described below and grant gmail.metadata via Credentials → Connect Gmail. Select the mailbox on Gmail Trigger in the Gmail to tasks template. Activation records the current history ID and starts polling every minute. Optional filters match sender address and subject. Republish after reconnecting an expired mailbox history cursor. See the [Gmail history API](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.history/list).
+
 # Live verification runbook
 
 Optional probes from backend use `uv run python -m checks.live telegram sheets openai`. Pass only the services you intend to contact. Export CHECK_BOT_TOKEN for getMe, CHECK_SHEETS_REFRESH and CHECK_SHEET_ID for a read of A1, and OPENAI_API_KEY for a small billable generation. Optionally set CHECK_TAB. The Google client variables must also be configured. Use temporary test credentials in a private terminal. Probes print status only.

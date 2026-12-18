@@ -296,3 +296,80 @@ def test_memory_boundary(client, monkeypatch):
         r = wait(client, client.post(p + "/execute", json={"test": sample}).json()["id"])
         assert r["status"] == "succeeded"
     assert [len(h) for h in observed] == [0, 1, 0]
+
+
+def test_custom_form(client):
+    g = graph("form_trigger", "create_task")
+    g["nodes"][0]["data"]["config"] = {
+        "responseMode": "finished",
+        "fields": [
+            {"key": "task", "label": "Task", "required": True},
+            {"key": "pin", "label": "PIN", "type": "password"},
+        ],
+    }
+    p = create(client, g)
+    for action, mode in [("listen", "form-test"), ("activate", "form")]:
+        res = client.post(p + "/" + action)
+        assert res.is_success, res.text
+        url = "forms/" + client.get(p).json()["links"][mode].split("/")[-1]
+        payload = {
+            "values": {"task": "Call customer", "pin": "909090"},
+            "submissionId": str(uuid.uuid4()),
+        }
+        assert client.get(url).json()["mode"] == mode
+        assert client.post(url, json=payload | {"values": {}}).status_code == 422
+        assert client.post(url, json=payload).status_code == 202
+        assert client.post(url, json=payload).status_code == 202
+        assert len(client.get("tasks").json()) == (1 if mode == "form-test" else 2)
+        run = client.get("executions").json()[0]
+        assert "909090" not in client.get("executions/" + run["id"]).text
+        assert client.post(
+            p + ("/stop-listening" if mode == "form-test" else "/deactivate")
+        ).is_success
+        assert client.post(url, json=payload).status_code == 404
+
+
+def test_gmail_incremental_delivery(client, monkeypatch):
+    from types import SimpleNamespace
+
+    from app import gmail
+    from app.integrations import store
+
+    w = SimpleNamespace(
+        workspace_id=client.headers["X-Workspace"], user_id=client.get("auth/me").json()["id"]
+    )
+    with Session.begin() as db:
+        cred = store(db, w, "Test mailbox", "gmail", "fixture")
+    monkeypatch.setattr(gmail, "baseline", lambda secret: "100")
+    monkeypatch.setattr(gmail, "headers", lambda secret: {})
+
+    def provider(method, url, **kwargs):
+        if url.endswith("/history"):
+            return {
+                "historyId": "102",
+                "history": [{"id": "101", "messagesAdded": [{"message": {"id": "abc"}}]}],
+            }
+        return {
+            "labelIds": ["INBOX"],
+            "payload": {
+                "headers": [
+                    {"name": "Subject", "value": "Meeting"},
+                    {"name": "From", "value": "alice@example.org"},
+                ]
+            },
+        }
+
+    monkeypatch.setattr(gmail, "call", provider)
+    g = graph("gmail_trigger", "create_task")
+    g["nodes"][0]["data"]["config"] = {"credentialId": cred["id"]}
+    g["nodes"][1]["data"]["config"] = {"title": "{{input.subject}}"}
+    p = create(client, g)
+    assert client.post(p + "/activate").is_success
+    for _ in range(2):
+        with Session.begin() as db:
+            sc = one(db, schedules, schedules.c.workflow_id == p.split("/")[-1])
+            edit(db, schedules, sc.id, next_run_at=now())
+        scan.run()
+    jobs = client.get("executions").json()
+    assert len(jobs) == 1 and wait(client, jobs[0]["id"])["status"] == "succeeded"
+    assert client.get("tasks").json()[0]["title"] == "Meeting"

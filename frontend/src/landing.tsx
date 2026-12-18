@@ -20,14 +20,14 @@ import {
 import { go } from "./api";
 export function Logo() {
   return (
-    <a className="logo" href="/" aria-label="FlowPilot AI home">
+    <a className="logo" href="/" aria-label="P8P — বাংলা অটোমেটেড টুল">
       <svg viewBox="0 0 36 36" fill="none" aria-hidden>
         <rect width="36" height="36" rx="11" fill="#7055ED" />
         <path d="M7 24L15 10H29L25.7 15.6H18.4L13.6 24Z" fill="white" />
         <path d="M16.2 26L20.5 18.6H25.9L21.6 26Z" fill="#D9CEFF" />
       </svg>
       <span>
-        FlowPilot <em>AI</em>
+        P8P <em style={{fontSize:'0.65em'}}>— বাংলা অটোমেটেড টুল</em>
       </span>
     </a>
   );

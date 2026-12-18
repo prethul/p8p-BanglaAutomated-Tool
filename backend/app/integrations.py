@@ -254,7 +254,7 @@ def listing(w=Workspace, db=DB):
 
 @api.get("/integrations")
 def providers(w=Workspace):
-    return ["openai", "telegram", "google", "bearer", "basic", "api_key", "webhook"]
+    return ["openai", "telegram", "google", "gmail", "bearer", "basic", "api_key", "webhook"]
 
 
 def verify(provider, value):
@@ -264,9 +264,9 @@ def verify(provider, value):
         call(
             "GET", "https://api.openai.com/v1/models", headers={"Authorization": "Bearer " + value}
         )
-    if provider == "google":
+    if provider in {"google", "gmail"}:
         refresh(value)
-    return "Credential decrypted" if provider not in ["openai", "google"] else "Connected"
+    return "Credential decrypted" if provider not in ["openai", "google", "gmail"] else "Connected"
 
 
 @api.post("/integrations/telegram/verify")
@@ -277,7 +277,8 @@ def bot(data: Secret, w=Workspace):
 @api.post("/credentials")
 def create(data: Secret, w=Workspace, db=DB):
     check(
-        data.provider in providers(w) and data.provider != "google", "Use OAuth to connect Google"
+        data.provider in providers(w) and data.provider not in {"google", "gmail"},
+        "Use OAuth to connect Google",
     )
     if data.provider == "telegram":
         telegram(data.secret)
@@ -287,7 +288,7 @@ def create(data: Secret, w=Workspace, db=DB):
 @api.patch("/credentials/{id}")
 def replace(id: str, data: Secret, w=Workspace, db=DB):
     c = get(db, w, id)
-    check(data.provider == c.provider != "google", "Provider mismatch")
+    check(data.provider == c.provider not in {"google", "gmail"}, "Provider mismatch")
     if c.provider == "telegram":
         telegram(data.secret)
     return public_cred(edit(db, creds, c.id, name=data.name, encrypted_data=seal(data.payload())))
@@ -303,7 +304,7 @@ def test(id: str, w=Workspace, db=DB):
 @api.post("/integrations/google/disconnect")
 def disconnect(id: str, w=Workspace, db=DB):
     c = get(db, w, id)
-    if c.provider == "google":
+    if c.provider in {"google", "gmail"}:
         call(
             "POST", "https://oauth2.googleapis.com/revoke", data={"token": unseal(c.encrypted_data)}
         )
@@ -316,7 +317,8 @@ def digest(v):
 
 
 @api.get("/integrations/google/authorize")
-def authorize(w=Workspace, db=DB):
+def authorize(w=Workspace, db=DB, service: str = "sheets"):
+    check(service in ["gmail", "sheets"], "Invalid service")
     require(
         w.role != "viewer"
         and env("GOOGLE_CLIENT_ID")
@@ -325,7 +327,7 @@ def authorize(w=Workspace, db=DB):
         "Configure Google OAuth client and redirect URI first",
         400,
     )
-    state = secrets.token_urlsafe(40)
+    state = service + "." + secrets.token_urlsafe(40)
     add(db, oauth, digest=digest(state), workspace_id=w.workspace_id, user_id=w.user_id)
     return {
         "url": "https://accounts.google.com/o/oauth2/v2/auth?"
@@ -333,7 +335,9 @@ def authorize(w=Workspace, db=DB):
             {
                 "client_id": env("GOOGLE_CLIENT_ID"),
                 "redirect_uri": env("GOOGLE_REDIRECT_URI"),
-                "scope": "https://www.googleapis.com/auth/spreadsheets",
+                "scope": "https://www.googleapis.com/auth/gmail.metadata"
+                if service == "gmail"
+                else "https://www.googleapis.com/auth/spreadsheets",
                 "response_type": "code",
                 "prompt": "consent",
                 "access_type": "offline",
@@ -369,5 +373,13 @@ def callback(code: str, state: str, db=DB):
     result = google_token(
         grant_type="authorization_code", code=code, redirect_uri=env("GOOGLE_REDIRECT_URI")
     )
-    store(db, w, "Google Sheets", "google", result["refresh_token"])
+    gmail = state.startswith("gmail.")
+    check(result.get("refresh_token"), "Reconnect Google and grant offline access")
+    store(
+        db,
+        w,
+        "Gmail" if gmail else "Google Sheets",
+        "gmail" if gmail else "google",
+        result["refresh_token"],
+    )
     return RedirectResponse((env("FRONTEND_URL") or "http://localhost:3000") + "/credentials")

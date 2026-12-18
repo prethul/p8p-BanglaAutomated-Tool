@@ -3,8 +3,10 @@ import type { Item } from "./api";
 import CodeMirror from "@uiw/react-codemirror";
 import { json } from "@codemirror/lang-json";
 import { useState } from "react";
+import { Builder } from "./forms";
 import { toast } from "sonner";
 const providers: Record<string, string[]> = {
+  gmail_trigger: ["gmail"],
   ai_agent: ["openai"],
   telegram: ["telegram"],
   google_sheets: ["google"],
@@ -127,7 +129,7 @@ function Conditions({
   );
 }
 const choices: Record<string, string[]> = {
-  provider: ["openai","gemini","groq"],
+  provider: ["openai", "gemini", "groq"],
   logic: ["AND", "OR"],
   operation: ["read_rows", "append_row", "update_row", "search_rows"],
   parseMode: ["", "HTML", "MarkdownV2"],
@@ -184,8 +186,11 @@ export function Params({
   const [field, focus] = useState("");
   const upstream: string[] = [];
   let cur = n.id;
-  while (cur && !upstream.includes(cur)) {
+  if (n.type === "form_trigger")
+    return <Builder key={n.id} config={c} update={update} />;
+  while (cur) {
     cur = g.edges.find((e) => e.target === cur)?.source || "";
+    if (upstream.includes(cur)) break;
     if (cur) upstream.push(cur);
   }
   return (
@@ -324,6 +329,16 @@ export function Params({
             "trigger.body",
             "execution.id",
             "execution.timestamp",
+            ...g.nodes
+              .filter(
+                (node) =>
+                  node.type === "form_trigger" && upstream.includes(node.id),
+              )
+              .flatMap((node) =>
+                ((node.data.config.fields || []) as { key: string }[]).map(
+                  (field) => "trigger." + field.key,
+                ),
+              ),
             ...upstream.map((id) => "nodes." + id + ".output"),
           ].map((x) => (
             <option key={x}>{x}</option>

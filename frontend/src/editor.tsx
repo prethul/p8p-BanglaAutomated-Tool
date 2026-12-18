@@ -1,3 +1,4 @@
+import { Captured } from "./forms";
 import "@xyflow/react/dist/style.css";
 import {
   ReactFlow,
@@ -78,7 +79,9 @@ function Tile({ id, data, type, selected }: NodeProps<Block>) {
         <small>
           {step?.status ||
             String(
-              data.config.operation || data.config.method || names[type],
+              type === "form_trigger"
+                ? "On Form Submission"
+                : data.config.operation || data.config.method || names[type],
             )}{" "}
           {step?.duration_ms != null && step.duration_ms + " ms"}
         </small>
@@ -458,11 +461,13 @@ export default function Editor({ id }: { id: string }) {
             {catalog.error?.message}
             {Object.entries({
               Triggers: [
+                "form_trigger",
+                "gmail_trigger",
                 "manual_trigger",
                 "webhook_trigger",
                 "schedule_trigger",
               ],
-              Actions: ["http_request"],
+              Actions: ["http_request", "create_task"],
               Logic: ["if_else"],
               AI: ["ai_agent"],
               Integrations: ["google_sheets", "telegram"],
@@ -643,6 +648,40 @@ export default function Editor({ id }: { id: string }) {
                       creds={creds.data || []}
                       update={(config) => change({ ...n.data, config })}
                     />
+                    {n.type === "form_trigger" && (
+                      <>
+                        <button onClick={() => action("listen").catch(fail)}>
+                          Listen for test event
+                        </button>
+                        <button
+                          onClick={() => action("stop-listening").catch(fail)}
+                        >
+                          Stop listening
+                        </button>
+                        {Object.entries(detail.data?.links || {})
+                          .filter(([k]) => k.startsWith("form"))
+                          .map(([k, url]) => (
+                            <div key={k}>
+                              <small>
+                                {k === "form" ? "Production URL" : "Test URL"}
+                              </small>
+                              <a href={url} target="_blank" rel="noreferrer">
+                                Open form ↗
+                              </a>
+                              <button
+                                onClick={() =>
+                                  navigator.clipboard
+                                    .writeText(url)
+                                    .then(() => toast.success("Copied"))
+                                    .catch(fail)
+                                }
+                              >
+                                Copy URL
+                              </button>
+                            </div>
+                          ))}
+                      </>
+                    )}
                     {n.type === "webhook_trigger" && (
                       <>
                         <button
@@ -690,6 +729,8 @@ export default function Editor({ id }: { id: string }) {
                       }
                     />
                   </label>
+                ) : n.type === "form_trigger" && tab === "Output" ? (
+                  <Captured value={step?.output_data} />
                 ) : (
                   <Json
                     value={

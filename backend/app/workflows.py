@@ -208,15 +208,17 @@ def publish(id: str, request: Request, w=Workspace, db=DB):
     c = n.data.config
     if not test:
         stop(db, id)
-    if n.type == "webhook_trigger":
+    if n.type in {"webhook_trigger", "form_trigger"}:
         node = "test" if test else "live"
+        if n.type == "form_trigger":
+            node = "form-test" if test else "form"
         old = one(db, hooks, hooks.c.workflow_id == id, hooks.c.node_id == node)
         secret = credential(db, w.workspace_id, n)
         values = {
             "version_id": f.current_version_id,
             "is_active": True,
-            "expires": now() + timedelta(minutes=5) if test else None,
-            "http_method": c["method"],
+            "expires": now() + timedelta(minutes=c.get("listenerMinutes", 5)) if test else None,
+            "http_method": c.get("method", "POST"),
             "authentication_type": "secret" if secret else "none",
             "secret_hash": hashlib.sha256(secret.encode()).hexdigest() if secret else None,
         }
@@ -235,11 +237,19 @@ def publish(id: str, request: Request, w=Workspace, db=DB):
             return {"listening": True}
     elif test:
         raise ValueError("Choose a webhook trigger")
-    elif n.type == "schedule_trigger":
+    elif n.type in {"schedule_trigger", "gmail_trigger"}:
+        cursor = None
+        if n.type == "gmail_trigger":
+            from .gmail import baseline
+
+            cursor = baseline(credential(db, w.workspace_id, n))
+            c = {"cron": "* * * * *", "timezone": "UTC"}
         nxt = following(c)
         check(nxt, "Schedule has ended")
         old = one(db, schedules, schedules.c.workflow_id == id, schedules.c.node_id == n.id)
         values = {
+            "cursor": cursor,
+            "last_error": None,
             "cron_expression": c["cron"],
             "timezone": c["timezone"],
             "next_run_at": nxt,
@@ -256,7 +266,15 @@ def publish(id: str, request: Request, w=Workspace, db=DB):
 def detail(id: str, w=Workspace, db=DB):
     f = owned(db, w, id)
     links = {
-        h.node_id: (env("WEBHOOK_BASE_URL") or "http://localhost:8000/api/v1/webhooks")
+        h.node_id: (
+            (env("FRONTEND_URL") or "http://localhost:3000").rstrip("/")
+            + "/"
+            + h.node_id
+            + "/"
+            + h.endpoint_identifier
+        )
+        if h.node_id.startswith("form")
+        else (env("WEBHOOK_BASE_URL") or "http://localhost:8000/api/v1/webhooks")
         + "/"
         + h.endpoint_identifier
         for h in rows(db, hooks, hooks.c.workflow_id == id, hooks.c.is_active.is_(True))

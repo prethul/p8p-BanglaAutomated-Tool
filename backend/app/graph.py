@@ -9,12 +9,18 @@ from croniter import croniter
 from pydantic import BaseModel, ConfigDict, Field
 
 from .db import env, now, utc
+from .form_schema import DEFAULT as FORM
+from .form_schema import elements
 from .security import safe
 
 registry = {
-    "form_trigger":{"title":"Submit a task","description":"Tell us what you need and how urgent it is."},
-    "gmail_trigger":{"credentialId":"","sender":"","subjectContains":""},
-    "create_task":{"title":'{{input.task ?? "New task"}}',"details":'{{input.details ?? ""}}',"priority":'{{input.priority ?? "Normal"}}'},
+    "form_trigger": FORM,
+    "gmail_trigger": {"credentialId": "", "sender": "", "subjectContains": ""},
+    "create_task": {
+        "title": '{{input.task ?? "New task"}}',
+        "details": '{{input.details ?? ""}}',
+        "priority": '{{input.priority ?? "Normal"}}',
+    },
     "manual_trigger": {"input": {}, "test": {}},
     "schedule_trigger": {"cron": "0 9 * * *", "timezone": "Asia/Dhaka", "start": "", "end": ""},
     "webhook_trigger": {"method": "POST", "credentialId": ""},
@@ -56,7 +62,7 @@ registry = {
     },
 }
 providers = {
-    "gmail_trigger":["gmail"],
+    "gmail_trigger": ["gmail"],
     "telegram": ["telegram"],
     "google_sheets": ["google"],
     "ai_agent": ["openai"],
@@ -159,6 +165,9 @@ def branch(c):
 
 
 def validate(g, strict=True):
+    for node in g.nodes:
+        if node.type == "formTrigger":
+            node.type = "form_trigger"
     safe(g.model_dump())
     nodes = {n.id: n for n in g.nodes}
     check(
@@ -182,6 +191,14 @@ def validate(g, strict=True):
                 c[k] = ""
             check(type(c[k]) is type(v), f"{n.data.label} • Invalid {k}")
         n.data.config = c
+        if n.type == "form_trigger":
+            for field in c["fields"]:
+                if (
+                    isinstance(field, dict)
+                    and field.get("type") == "password"
+                    and field.get("default")
+                ):
+                    raise ValueError("Password defaults cannot be saved")
         if not strict:
             continue
         check(
@@ -189,18 +206,22 @@ def validate(g, strict=True):
             "Retries must be 0–3",
         )
         for k in {
-            "gmail_trigger":["credentialId"],
-            "form_trigger":["title"],
-            "create_task":["title"],
+            "gmail_trigger": ["credentialId"],
+            "form_trigger": ["title"],
+            "create_task": ["title"],
             "http_request": ["url"],
             "telegram": ["credentialId", "chatId", "message"],
             "google_sheets": ["credentialId", "spreadsheetId", "sheetName", "range"],
             "ai_agent": ["prompt", "model"],
         }.get(n.type, []):
             check(c[k].strip(), f"{n.data.label} requires {k}")
-        if n.type=="form_trigger":
-            check(len(c["title"])<=100 and len(c["description"])<=500,"Shorten the form title or description")
-        if n.type=="schedule_trigger":
+        if n.type == "form_trigger":
+            elements(c)
+            check(
+                len(c["title"]) <= 100 and len(c["description"]) <= 500,
+                "Shorten the form title or description",
+            )
+        if n.type == "schedule_trigger":
             following(c)
         if n.type == "webhook_trigger":
             check(c["method"] in ["GET", "POST"], "Invalid webhook method")
