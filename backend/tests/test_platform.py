@@ -73,7 +73,7 @@ def test_manual(client):
     assert len(c.get("executions/" + r["id"] + "/steps").json()) == 1
     assert c.get("analytics/overview").json()["Executions"] == 1
     assert c.post(p + "/duplicate").is_success
-    assert len(c.get("templates").json()) == 8
+    assert len(c.get("templates").json()) == 10
     assert c.get("settings").status_code == 404
     c.headers["X-Workspace"] = c.post("workspaces", json={"name": "Other"}).json()["id"]
     assert c.get(p).status_code == 404

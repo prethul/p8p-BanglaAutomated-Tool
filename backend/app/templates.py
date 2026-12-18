@@ -3,7 +3,8 @@ from .graph import Graph, registry, validate
 from .security import DB, Workspace, api, require
 from .workflows import save
 
-manual, schedule, web, http, condition, agent, telegram, sheets = registry
+manual,schedule,web="manual_trigger","schedule_trigger","webhook_trigger"
+http,condition,agent,telegram,sheets="http_request","if_else","ai_agent","telegram","google_sheets"
 
 
 def template(name, desc, category, *parts):
@@ -110,6 +111,8 @@ catalog = [
         sheets,
         (telegram, {"message": "{{input.rows}}"}),
     ),
+    template("Task request form","Publish the form and share its link. Each submission adds a task to this workspace.","Productivity","form_trigger",("create_task",{"details":"{{input.name}} <{{input.email}}>\\n{{input.details}}"})),
+    template("Gmail to tasks","Connect Gmail and publish to create a task for every matching new inbox message.","Productivity","gmail_trigger",("create_task",{"title":"{{input.subject}}","details":"From {{input.sender}} on {{input.date}}","priority":"Normal"})),
 ]
 
 

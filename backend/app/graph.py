@@ -12,6 +12,9 @@ from .db import env, now, utc
 from .security import safe
 
 registry = {
+    "form_trigger":{"title":"Submit a task","description":"Tell us what you need and how urgent it is."},
+    "gmail_trigger":{"credentialId":"","sender":"","subjectContains":""},
+    "create_task":{"title":'{{input.task ?? "New task"}}',"details":'{{input.details ?? ""}}',"priority":'{{input.priority ?? "Normal"}}'},
     "manual_trigger": {"input": {}, "test": {}},
     "schedule_trigger": {"cron": "0 9 * * *", "timezone": "Asia/Dhaka", "start": "", "end": ""},
     "webhook_trigger": {"method": "POST", "credentialId": ""},
@@ -53,6 +56,7 @@ registry = {
     },
 }
 providers = {
+    "gmail_trigger":["gmail"],
     "telegram": ["telegram"],
     "google_sheets": ["google"],
     "ai_agent": ["openai"],
@@ -185,13 +189,18 @@ def validate(g, strict=True):
             "Retries must be 0–3",
         )
         for k in {
+            "gmail_trigger":["credentialId"],
+            "form_trigger":["title"],
+            "create_task":["title"],
             "http_request": ["url"],
             "telegram": ["credentialId", "chatId", "message"],
             "google_sheets": ["credentialId", "spreadsheetId", "sheetName", "range"],
             "ai_agent": ["prompt", "model"],
         }.get(n.type, []):
             check(c[k].strip(), f"{n.data.label} requires {k}")
-        if n.type == "schedule_trigger":
+        if n.type=="form_trigger":
+            check(len(c["title"])<=100 and len(c["description"])<=500,"Shorten the form title or description")
+        if n.type=="schedule_trigger":
             following(c)
         if n.type == "webhook_trigger":
             check(c["method"] in ["GET", "POST"], "Invalid webhook method")

@@ -169,12 +169,16 @@ schedules = table(
     "schedules",
     workflow_id="workflows",
     node_id=s.String,
+    cursor=s.String,
+    last_error=s.String,
     cron_expression=s.String,
     timezone=s.String,
     next_run_at=s.Column(dt, index=True),
     last_run_at=dt,
     is_active=s.Boolean,
 )
+tasks=table("tasks",workspace_id="workspaces",execution_id="executions",node_id=s.String,title=s.String,details=s.String,priority=s.String,done=s.Boolean)
+s.UniqueConstraint(tasks.c.execution_id,tasks.c.node_id)
 templates = table(
     "workflow_templates",
     name=s.String,
