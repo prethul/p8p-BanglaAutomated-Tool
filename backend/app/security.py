@@ -1,14 +1,33 @@
-from pathlib import Path
-import secrets,re,json
+import json
+import re
+import secrets
 from datetime import timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
 import jwt
-from cryptography.fernet import Fernet
-from fastapi import HTTPException,Header,Depends,Request,APIRouter
-from pydantic import BaseModel,Field
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from zoneinfo import ZoneInfo
-from .db import users,spaces,members,audit,env,prod,new,now,Session,add,one,edit,s
+from cryptography.fernet import Fernet
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from .db import (
+ Session,
+ add,
+ audit,
+ edit,
+ env,
+ members,
+ new,
+ now,
+ one,
+ prod,
+ s,
+ spaces,
+ users,
+)
+
 api=APIRouter(prefix="/api/v1")
 supabase=env("SUPABASE_URL","").rstrip("/")
 if prod and not (supabase.startswith("https://") and env("CREDENTIAL_ENCRYPTION_KEY") and env("REDIS_URL")):raise RuntimeError("Set Supabase, Redis and encryption key before launch")
@@ -24,7 +43,7 @@ key=env("CREDENTIAL_ENCRYPTION_KEY") or localkey()
 box=Fernet(key)
 def seal(v):return box.encrypt(v.encode()).decode()
 def unseal(v):return box.decrypt(v.encode()).decode()
-sensitive=re.compile("password|secret|token|authorization|api.?key|cookie|signature|private.?key",re.I)
+sensitive=re.compile("password|secret|token|authorization|api.?key|cookie|signature|private.?key",re.IGNORECASE)
 def clean(v,hidden=()):
  if isinstance(v,dict):return {k:"[redacted]" if sensitive.search(k) else clean(x,hidden) for k,x in v.items()}
  if isinstance(v,list):return [clean(x,hidden) for x in v]

@@ -1,9 +1,12 @@
-import os,uuid
-from datetime import datetime,UTC
-from dotenv import load_dotenv
+import os
+import uuid
+from datetime import UTC, datetime
+
 import sqlalchemy as s
+from dotenv import load_dotenv
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import sessionmaker
+
 load_dotenv("../.env")
 env=os.getenv
 prod=env("APP_ENV","development")!="development"
