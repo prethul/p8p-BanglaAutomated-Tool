@@ -16,6 +16,8 @@ import {
   History,
   ShieldCheck,
   RotateCcw,
+  Mail,
+  MapPin,
 } from "lucide-react";
 import { go } from "./api";
 export function Logo() {
@@ -318,13 +320,34 @@ export function Landing() {
             </details>
           ))}
         </section>
-        <footer className="row">
-          <Logo />
-          <div className="grow" />
-          <a href="/templates">Templates</a>
-          <a href="/login">Sign in</a>
-        </footer>
       </main>
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <Logo />
+              <p>Collect requests, connect your tools and automate everyday work.</p>
+            </div>
+            <div className="footer-column">
+              <h2>Explore</h2>
+              <a href="/templates">Workflow templates</a>
+              <a href="#integrations">Integrations</a>
+              <a href="#faq">FAQ</a>
+            </div>
+            <div className="footer-column">
+              <h2>Contact</h2>
+              <address>
+                <a href="mailto:p8pinfo@gmail.com"><Mail aria-hidden="true" />p8pinfo@gmail.com</a>
+                <span><MapPin aria-hidden="true" />Gazipur, Dhaka</span>
+              </address>
+            </div>
+          </div>
+          <div className="footer-base">
+            <small>© {new Date().getFullYear()} P8P</small>
+            <a href="/login">Sign in <ArrowRight aria-hidden="true" /></a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
