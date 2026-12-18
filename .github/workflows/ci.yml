@@ -1,0 +1,32 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: backend
+        run: |
+          uv sync --frozen --python 3.13
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run ruff check app tests
+          uv run python -m pytest tests
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
+      - run: |
+          cp .env.example .env
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          export CREDENTIAL_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail http://localhost:8000/api/v1/ready

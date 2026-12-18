@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('create a connected workflow, run and reload',async({page})=>{
 page.on('pageerror',e=>console.log('Page error',e.message))
+page.on('response',async r=>{if(r.url().endsWith('/auth/me')&&r.ok())console.log(r.request().method(),Boolean((await r.json()).goal))})
 await page.goto('/')
 await page.screenshot({path:'.cache/landing.png'})
 await page.getByText('Run demo').click()
@@ -9,6 +10,7 @@ await page.locator('input[type=email]').fill('qa'+Date.now()+'@example.org')
 await page.locator('input[type=password]').fill('automated-test-only')
 await page.getByRole('button',{name:'Create account'}).click()
 await page.getByText('Skip',{exact:true}).click()
+await page.waitForResponse(r=>r.url().endsWith('/auth/me')&&r.request().method()==='GET')
 await page.goto('/settings/workspace')
 await page.locator('form').nth(1).locator('input').fill('Studio tests')
 await page.getByText('Create workspace',{exact:true}).click()
