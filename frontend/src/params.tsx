@@ -127,7 +127,7 @@ function Conditions({
   );
 }
 const choices: Record<string, string[]> = {
-  provider: ["openai"],
+  provider: ["openai","gemini","groq"],
   logic: ["AND", "OR"],
   operation: ["read_rows", "append_row", "update_row", "search_rows"],
   parseMode: ["", "HTML", "MarkdownV2"],
