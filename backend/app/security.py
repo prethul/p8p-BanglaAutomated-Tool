@@ -63,7 +63,7 @@ def session():
  with Session() as db:
     yield db
     db.commit()
-DB=Depends(session)
+DB=Depends(session,scope="function")
 def make_space(db,user,name):
  w=add(db,spaces,name=name,owner_id=user)
  add(db,members,user_id=user,workspace_id=w.id,role="owner")

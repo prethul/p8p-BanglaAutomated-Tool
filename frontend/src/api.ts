@@ -5,7 +5,7 @@ export function setup(url:string,key:string){if(url&&!auth)auth=createClient(url
 export async function token(){return auth?(await auth.auth.getSession()).data.session?.access_token:sessionStorage.token}
 export async function api<T=Record<string,string>>(path:string,body?:unknown,method=body?'POST':'GET'):Promise<T>{
 const t=await token()
-const res=await fetch(base+'/api/v1/'+path,{method,headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{}),'X-Workspace':localStorage.workspace||''},body:body?JSON.stringify(body):undefined})
+const res=await fetch(base+'/api/v1/'+path,{method,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{}),'X-Workspace':localStorage.workspace||''},body:body?JSON.stringify(body):undefined})
 const x=await res.json().catch(()=>({detail:'Service unavailable'}))
 if(!res.ok)throw Error(typeof x.detail==='string'?x.detail:'Check your input and try again.')
 return x}

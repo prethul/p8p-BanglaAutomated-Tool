@@ -10,6 +10,8 @@ node_modules/
 *.log
 *.key
 .pytest_cache/
+pytest-cache-files-*/
+celerybeat-schedule*
 .ruff_cache/
 test-results/
 .playwright/

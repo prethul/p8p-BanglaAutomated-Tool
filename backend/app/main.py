@@ -51,6 +51,7 @@ async def guard(request:Request,call_next):
     if request.method in ["POST","PATCH"] and (not request.headers.get("content-length","").isdigit() or int(request.headers["content-length"])>500000):return JSONResponse({"detail":"Send a bounded JSON payload"},413)
  r=await call_next(request)
  r.headers["X-Request-ID"]=rid
+ r.headers["Cache-Control"]="no-store"
  if prod:logging.info(json.dumps({"request_id":rid,"status":r.status_code}))
  return r
 @app.exception_handler(ValueError)
