@@ -1,5 +1,7 @@
 # Live verification runbook
 
+Optional probes from backend use `uv run python -m checks.live telegram sheets openai`. Pass only the services you intend to contact. Export CHECK_BOT_TOKEN for getMe, CHECK_SHEETS_REFRESH and CHECK_SHEET_ID for a read of A1, and OPENAI_API_KEY for a small billable generation. Optionally set CHECK_TAB. The Google client variables must also be configured. Use temporary test credentials in a private terminal. Probes print status only.
+
 Use a dedicated test workspace and non-production destinations. Complete configuration in README.md. Record provider response IDs privately. Never include tokens or authorization codes in reports.
 
 1. Register an email account in Supabase, confirm the email, sign out and back in. Exercise Google login and password reset. Try accessing a second workspace without membership.

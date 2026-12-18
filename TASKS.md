@@ -1,11 +1,15 @@
 # Delivery checklist
-- [ ] Foundation and migrations
-- [ ] Identity and workspace shell
-- [ ] Canvas and revisions
-- [ ] Execution and monitoring
-- [ ] Automation triggers
-- [ ] Integrations
-- [ ] AI
-- [ ] Interaction and accessibility
-- [ ] Templates and analytics
-- [ ] Testing and deployment
+- [x] Foundation, dependencies, lockfiles and SQLite migration checks
+- [x] Identity flows, workspace roles, settings and dashboard
+- [x] React Flow canvas, node parameters, revisions, import and export
+- [x] DAG execution, branch concurrency, event replay and monitoring
+- [x] Webhook and schedule triggers in local development
+- [x] Encrypted credentials, outbound HTTP, Telegram and Sheets clients
+- [x] OpenAI agent and structured generation with review and correction
+- [x] Responsive workspace, themes, demo and reduced motion
+- [x] Eight templates, usage tracking and analytics
+- [x] Unit tests, local browser tests, Docker and CI configuration, operator docs
+- [ ] Exercise Compose health, Redis delivery, Postgres RLS, backup restore and worker restart
+- [ ] Verify hosted Supabase and real external provider credentials
+- [ ] Test keyboard and screen reader flows, mobile editing and contrast comprehensively
+- [ ] Validate production network isolation, rates and load before public access

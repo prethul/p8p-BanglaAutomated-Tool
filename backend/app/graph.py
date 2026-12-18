@@ -35,6 +35,9 @@ registry = {
         "system": "Help the user process their data.",
         "prompt": "Summarize {{input}}",
         "maxTokens": 500,
+        "temperature": "",
+        "memory": False,
+        "provider": "openai",
         "schema": {},
         "clock": False,
     },
@@ -212,8 +215,11 @@ def validate(g, strict=True):
             )
         if n.type == "ai_agent":
             check(
-                1 <= c["maxTokens"] <= 4096 and "{{" not in c["system"],
-                "Invalid token limit or dynamic system message",
+                c["provider"] == "openai"
+                and (not c["temperature"] or 0 <= float(c["temperature"]) <= 2)
+                and 1 <= c["maxTokens"] <= 4096
+                and "{{" not in c["system"],
+                "Check provider, temperature, token limit and static system instructions",
             )
         if n.type == "if_else":
             check(

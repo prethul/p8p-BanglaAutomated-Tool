@@ -127,6 +127,7 @@ function Conditions({
   );
 }
 const choices: Record<string, string[]> = {
+  provider: ["openai"],
   logic: ["AND", "OR"],
   operation: ["read_rows", "append_row", "update_row", "search_rows"],
   parseMode: ["", "HTML", "MarkdownV2"],
@@ -292,6 +293,12 @@ export function Params({
         <p>
           Map columns in order using the values array. Use a single row range
           for updates.
+        </p>
+      )}
+      {n.type === "ai_agent" && (
+        <p>
+          Memory uses up to three previous manual turns on this revision. Leave
+          temperature blank for the model default.
         </p>
       )}
       {n.type === "telegram" && <p>Message preview · {String(c.message)}</p>}

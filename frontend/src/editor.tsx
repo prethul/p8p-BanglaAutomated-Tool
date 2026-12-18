@@ -132,7 +132,7 @@ export default function Editor({ id }: { id: string }) {
     [prompt, ask] = useState(localStorage.prompt || ""),
     [preview, propose] = useState<Graph>(),
     [busy, wait] = useState(false),
-    [run, watch] = useState(""),
+    [manual, watch] = useState({ id: "", at: 0 }),
     [logs, expand] = useState(false);
   const ref = useRef({
       id: wid,
@@ -161,6 +161,19 @@ export default function Editor({ id }: { id: string }) {
     queryFn: () => api<Item[]>(path + "/versions"),
     enabled: !!wid && panel === "settings",
   });
+  const recent = useQuery({
+    queryKey: ["lastRun", wid],
+    enabled: !!wid,
+    refetchInterval: 4000,
+    queryFn: () => api<Item[]>("executions?limit=1&workflow_id=" + wid),
+  });
+  const newest = recent.data?.[0];
+  const run =
+    recent.dataUpdatedAt > manual.at &&
+    newest?.workflow_version_id ===
+      (revision || detail.data?.current_version_id)
+      ? newest?.id || ""
+      : manual.id;
   const result = useRun(run);
   const n = g.nodes.find((x) => x.id === panel),
     step = result.data?.steps.find((x) => x.node_id === panel);
@@ -332,7 +345,7 @@ export default function Editor({ id }: { id: string }) {
       test: kind === "test",
     });
     if (["execute", "test"].includes(kind)) {
-      watch(r.id);
+      watch({ id: r.id, at: Date.now() });
       expand(true);
     } else {
       await detail.refetch();

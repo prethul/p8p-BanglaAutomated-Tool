@@ -95,6 +95,7 @@ def listing(
             runs.c.created_at,
             flows.c.name,
             runs.c.workflow_id,
+            runs.c.workflow_version_id,
         )
         .join(flows)
         .where(runs.c.workspace_id == w.workspace_id)

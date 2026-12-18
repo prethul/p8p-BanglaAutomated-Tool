@@ -265,3 +265,34 @@ def test_rbac(client):
     client.headers["Authorization"] = "Bearer " + t["access_token"]
     assert client.get(p).is_success
     assert client.post(p + "/execute").status_code == 403
+
+
+def test_socket_replay(client):
+    p = create(client, graph("manual_trigger"))
+    r = wait(client, client.post(p + "/execute").json()["id"])
+    with client.websocket_connect("ws://testserver/ws/executions/" + r["id"]) as ws:
+        ws.send_json({"token": client.headers["Authorization"].split()[1], "after": 1})
+        assert ws.receive_json()["type"] == "execution.started"
+        assert ws.receive_json()["type"] == "node.started"
+        assert ws.receive_json()["type"] == "node.completed"
+        assert ws.receive_json()["type"] == "execution.completed"
+
+
+def test_memory_boundary(client, monkeypatch):
+    from app import ai
+
+    observed = []
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only")
+
+    def fake(secret, c):
+        observed.append(c.get("_history", []))
+        return {"text": "sample", "usageCount": 1}
+
+    monkeypatch.setattr(ai, "agent", fake)
+    g = graph("manual_trigger", "ai_agent")
+    g["nodes"][1]["data"]["config"]["memory"] = True
+    p = create(client, g)
+    for sample in [False, False, True]:
+        r = wait(client, client.post(p + "/execute", json={"test": sample}).json()["id"])
+        assert r["status"] == "succeeded"
+    assert [len(h) for h in observed] == [0, 1, 0]

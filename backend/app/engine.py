@@ -215,6 +215,30 @@ def step(r, n, ctx, skip, author):
                 else v
                 for k, v in raw.items()
             }
+            if n.type == "ai_agent" and c.get("memory") and r.trigger_type == "manual":
+                # Limit history to this node, workspace and immutable manual revision.
+                prior = db.execute(
+                    s.select(steps.c.input_data, steps.c.output_data)
+                    .join(runs)
+                    .where(
+                        runs.c.workspace_id == r.workspace_id,
+                        runs.c.workflow_version_id == r.workflow_version_id,
+                        runs.c.trigger_type == "manual",
+                        runs.c.status == "succeeded",
+                        steps.c.node_id == n.id,
+                        steps.c.status == "succeeded",
+                        steps.c.output_data.is_not(None),
+                    )
+                    .order_by(steps.c.created_at.desc())
+                    .limit(3)
+                ).all()
+                c["_history"] = [
+                    {
+                        "input": json.dumps(x, ensure_ascii=False)[:1200],
+                        "answer": str(y.get("text", ""))[:1200],
+                    }
+                    for x, y in reversed(prior)
+                ]
             secret = credential(db, r.workspace_id, n)
             provider = (
                 one(db, creds, creds.c.id == raw["credentialId"]).provider

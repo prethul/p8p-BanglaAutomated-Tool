@@ -265,6 +265,6 @@ def detail(id: str, w=Workspace, db=DB):
     return dict(
         f,
         graph=version(db, f).definition_json,
-        links=links,
+        links=links if w.role != "viewer" else {},
         schedule=one(db, schedules, schedules.c.workflow_id == id, schedules.c.is_active.is_(True)),
     )
