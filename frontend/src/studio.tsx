@@ -14,7 +14,7 @@ import Editor from './editor'
 import {Connections,Templates,HistoryView} from './resources'
 const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}})
 export default function Studio(){const [ready,set]=useState(false)
-useEffect(()=>{document.documentElement.dataset.theme=localStorage.theme||'light';set(true)},[])
+useEffect(()=>{document.documentElement.dataset.theme=localStorage.theme||'light';requestAnimationFrame(()=>set(true))},[])
 return <QueryClientProvider client={client}><Toaster richColors position="top-center"/>{ready&&<App/>}</QueryClientProvider>}
 function App(){
 const path=usePathname(),[,page,id]=path.split('/')
@@ -45,7 +45,7 @@ return <main className="center dots"><div className="card auth"><Logo/><h2>{reg?
 <form onSubmit={form.handleSubmit(async v=>{try{
 if(!reset)z.email().parse(v.email)
 if(!forgot)z.string().min(8).parse(v.password)
-if(!auth){if(reset||forgot)throw Error('Enable Supabase to use password recovery.');sessionStorage.token=(await api('local/'+(reg?'register':'login'),v)).access_token}
+if(!auth){if(reset||forgot)throw Error('Enable Supabase to use password recovery.');sessionStorage.setItem('token',(await api('local/'+(reg?'register':'login'),v)).access_token)}
 else {
 const r=forgot?await auth.auth.resetPasswordForEmail(v.email,{redirectTo:location.origin+'/reset-password'}):reset?await auth.auth.updateUser({password:v.password}):reg?await auth.auth.signUp({...v,options:{emailRedirectTo:location.origin+'/dashboard'}}):await auth.auth.signInWithPassword(v)
 if(r.error)throw r.error
