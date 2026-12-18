@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { test, expect } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { test, expect, vi } from "vitest";
+import { render, fireEvent, waitFor } from "@testing-library/react";
 import { Theme } from "../src/landing";
 import { blank, useGraph, arrange, serialize, type Graph } from "../src/graph";
+import { api, go } from "../src/api";
+import { AutomationForm } from "../src/resources";
+vi.mock("../src/api", () => ({
+  api: vi.fn(),
+  go: vi.fn(),
+  token: vi.fn(),
+  base: "",
+}));
 test("theme persists", () => {
   const view = render(<Theme />);
   fireEvent.click(view.getByRole("button"));
@@ -28,4 +36,36 @@ test("changes, undo, redo and exported graph layout", () => {
   const data = serialize(arrange(useGraph.getState().g));
   expect(data.nodes[1].position.x).toBeGreaterThan(data.nodes[0].position.x);
   expect(data.nodes[0]).not.toHaveProperty("selected");
+});
+test("quick automation form creates a scheduled draft and opens its editor", async () => {
+  vi.mocked(api).mockResolvedValueOnce({ id: "flow-123" });
+  const view = render(<AutomationForm />);
+  fireEvent.change(view.getByLabelText("Automation name"), {
+    target: { value: "Daily report" },
+  });
+  fireEvent.change(view.getByLabelText("Description"), {
+    target: { value: "Prepare the daily report" },
+  });
+  fireEvent.change(view.getByLabelText("Start when"), {
+    target: { value: "schedule_trigger" },
+  });
+  fireEvent.submit(view.getByRole("button", { name: "Create automation" }));
+
+  await waitFor(() => expect(go).toHaveBeenCalledWith("/workflows/flow-123"));
+  const [, graph] = vi.mocked(api).mock.calls[0];
+  expect(graph).toMatchObject({
+    name: "Daily report",
+    description: "Prepare the daily report",
+    nodes: [
+      {
+        type: "schedule_trigger",
+        data: {
+          config: {
+            cron: "0 9 * * *",
+            timezone: "Asia/Dhaka",
+          },
+        },
+      },
+    ],
+  });
 });

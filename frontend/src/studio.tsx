@@ -28,7 +28,12 @@ import { api, token, setup, auth, go, type Item } from "./api";
 import { Button } from "./ui/button";
 import { Landing, Logo, Theme } from "./landing";
 import Editor from "./editor";
-import { Connections, Templates, HistoryView } from "./resources";
+import {
+  AutomationForm,
+  Connections,
+  Templates,
+  HistoryView,
+} from "./resources";
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
@@ -142,6 +147,8 @@ function App() {
       <main className="inside">
         {page === "templates" ? (
           <Templates signed />
+        ) : page === "automations" ? (
+          <AutomationForm />
         ) : page === "executions" ? (
           <HistoryView id={id} />
         ) : page === "credentials" || page === "integrations" ? (
@@ -471,6 +478,10 @@ function Dashboard({ all, user }: { all: boolean; user: Item }) {
         <a className="primary" href="/workflows/new">
           <Plus />
           Create workflow
+        </a>
+        <a className="outlineBtn" href="/automations/new">
+          <Plus />
+          Quick create
         </a>
       </div>
       {!all && (

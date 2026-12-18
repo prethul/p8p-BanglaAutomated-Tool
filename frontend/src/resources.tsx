@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowRight, History, KeyRound } from "lucide-react";
 import { api, base, go, token, type Item } from "./api";
-import { icons, names, type Graph } from "./graph";
+import { icons, names, type Graph, type Kind } from "./graph";
 import { Json } from "./params";
 type Run = {
   id: string;
@@ -257,6 +257,100 @@ export function Templates({
             </section>
           ))}
       </div>
+    </>
+  );
+}
+export function AutomationForm() {
+  const [trigger, setTrigger] = useState<Kind>("manual_trigger");
+  const [cron, setCron] = useState("0 9 * * *");
+  const [saving, setSaving] = useState(false);
+  return (
+    <>
+      <h1>Create an automation</h1>
+      <p>Set up the basics, then add actions in the workflow editor.</p>
+      <section className="card narrow">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            const config =
+              trigger === "schedule_trigger"
+                ? { cron, timezone: "Asia/Dhaka", start: "", end: "" }
+                : trigger === "webhook_trigger"
+                  ? { method: "POST", credentialId: "" }
+                  : { input: {}, test: {} };
+            const graph: Graph = {
+              schemaVersion: 1,
+              name: String(form.get("name")),
+              description: String(form.get("description") || ""),
+              nodes: [
+                {
+                  id: "trigger",
+                  type: trigger,
+                  position: { x: 100, y: 100 },
+                  data: { label: names[trigger], config },
+                },
+              ],
+              edges: [],
+            };
+            setSaving(true);
+            try {
+              const workflow = await api<Item>("workflows", graph);
+              go("/workflows/" + workflow.id);
+            } catch (e) {
+              toast.error(String(e));
+              setSaving(false);
+            }
+          }}
+        >
+          <label>
+            Automation name
+            <input
+              name="name"
+              required
+              maxLength={120}
+              placeholder="e.g. Daily status reminder"
+            />
+          </label>
+          <label>
+            Description
+            <textarea
+              name="description"
+              maxLength={500}
+              placeholder="What should this automation do?"
+            />
+          </label>
+          <label>
+            Start when
+            <select
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value as Kind)}
+            >
+              <option value="manual_trigger">Manually run</option>
+              <option value="schedule_trigger">On a schedule</option>
+              <option value="webhook_trigger">When a webhook is received</option>
+            </select>
+          </label>
+          {trigger === "schedule_trigger" && (
+            <label>
+              Schedule
+              <select value={cron} onChange={(e) => setCron(e.target.value)}>
+                <option value="*/5 * * * *">Every 5 minutes</option>
+                <option value="0 * * * *">Hourly</option>
+                <option value="0 9 * * *">Daily at 9 AM</option>
+                <option value="0 9 * * 1">Weekly on Monday at 9 AM</option>
+              </select>
+            </label>
+          )}
+          <small>
+            This creates an inactive draft. Add at least one action, then
+            publish it from the editor to enable automatic runs.
+          </small>
+          <button className="primary" disabled={saving}>
+            {saving ? "Creating…" : "Create automation"}
+          </button>
+        </form>
+      </section>
     </>
   );
 }
