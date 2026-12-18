@@ -1,0 +1,11 @@
+# Delivery checklist
+- [ ] Foundation and migrations
+- [ ] Identity and workspace shell
+- [ ] Canvas and revisions
+- [ ] Execution and monitoring
+- [ ] Automation triggers
+- [ ] Integrations
+- [ ] AI
+- [ ] Interaction and accessibility
+- [ ] Templates and analytics
+- [ ] Testing and deployment
