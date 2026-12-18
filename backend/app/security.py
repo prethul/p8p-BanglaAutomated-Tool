@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .db import (
- Session,
+ Session,bind_workspace,
  add,
  audit,
  edit,
@@ -107,6 +107,7 @@ def actor(db=DB,authorization:str=Header("")):return identity(db,authorization.r
 User=Depends(actor)
 def scope(request:Request,db=DB,u=User,x_workspace:str=Header("")):
  m=require(one(db,members,members.c.workspace_id==x_workspace,members.c.user_id==u.id))
+ bind_workspace(db,m.workspace_id)
  if request.method!="GET":
     require(m.role!="viewer","Read-only workspace",403)
     add(db,audit,workspace_id=m.workspace_id,user_id=u.id,action=request.method,resource_type=request.scope["route"].path)

@@ -1,7 +1,7 @@
 import asyncio,hashlib,secrets,json
 from datetime import timedelta
 from fastapi import Request,WebSocket,Query
-from .db import Session,one,rows,runs,steps,events,hooks,flows,members,now,utc,s,usage,env
+from .db import bind_workspace,Session,one,rows,runs,steps,events,hooks,flows,members,now,utc,s,usage,env
 from .security import api,DB,Workspace,require,identity,clean
 from .workflows import owned,version,credential
 from .graph import Graph,Node,validate,check
@@ -84,6 +84,7 @@ async def socket(ws:WebSocket,id:str):
         await pub.subscribe("run:"+id)
     for _ in range(1200):
         with Session() as db:
+            bind_workspace(db,w.workspace_id)
             require(one(db,members,members.c.id==w.id))
             batch=stream(id,after,w,db)
         for item in batch:

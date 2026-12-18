@@ -19,6 +19,14 @@ if url.startswith("sqlite"):
     conn.execute("PRAGMA busy_timeout=10000")
     conn.execute("PRAGMA journal_mode=WAL")
 Session=sessionmaker(engine)
+@s.event.listens_for(Session,"after_begin")
+def bind_scope(session,transaction,connection):
+ if connection.dialect.name=="postgresql":
+    if env("DB_RUNTIME_ROLE")=="flowpilot_runtime":connection.exec_driver_sql("SET LOCAL ROLE flowpilot_runtime")
+    connection.execute(s.text("select set_config('flowpilot.scope',:wid,true)"),{"wid":session.info.get("wid","system")})
+def bind_workspace(db,wid):
+ db.info["wid"]=wid
+ if db.bind.dialect.name=="postgresql":db.execute(s.text("select set_config('flowpilot.scope',:wid,true)"),{"wid":wid})
 meta=s.MetaData()
 uid=s.Uuid(as_uuid=False)
 js=s.JSON().with_variant(JSONB(),"postgresql")

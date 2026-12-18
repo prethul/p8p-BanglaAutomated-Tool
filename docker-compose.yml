@@ -3,6 +3,7 @@ x-service: &service
   restart: unless-stopped
   env_file: .env
   environment:
+    DB_RUNTIME_ROLE: flowpilot_runtime
     DATABASE_URL: postgresql+psycopg://pilot:${POSTGRES_PASSWORD:?Set a random hex password}@postgres/pilot
     REDIS_URL: redis://redis:6379/0
     CELERY_BROKER_URL: redis://redis:6379/1
@@ -17,7 +18,9 @@ services:
       POSTGRES_USER: pilot
       POSTGRES_DB: pilot
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres-init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro
     healthcheck:
       test: ["CMD","pg_isready","-U","pilot"]
       interval: 5s
